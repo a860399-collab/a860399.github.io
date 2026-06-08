@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>訂單進度查詢｜金太極草本保養生活館</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      background: #f5f5f5;
+      min-height: 100vh;
+    }
+
+    .page-wrapper {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 32px 16px 48px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .header-icon {
+      width: 72px; height: 72px;
+      background: #B8860B;
+      border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 14px;
+      font-size: 32px;
+    }
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 6px;
+    }
+    .header p {
+      font-size: 13px;
+      color: #888;
+      line-height: 1.5;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: #fff;
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #888;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .tab-btn.active {
+      background: #B8860B;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(184,134,11,.35);
+    }
+
+    /* Search card */
+    .search-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.06);
+      display: none;
+    }
+    .search-card.visible { display: block; }
+    .search-card p {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 14px;
+    }
+    .input-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 8px;
+    }
+    .required { color: #e53e3e; }
+    .search-input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      font-size: 16px;
+      outline: none;
+      transition: border-color .2s;
+      background: #fafafa;
+    }
+    .search-input:focus {
+      border-color: #B8860B;
+      background: #fff;
+    }
+    .search-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 15px;
+      background: #B8860B;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background .2s, transform .1s;
+    }
+    .search-btn:hover { background: #9a7009; }
+    .search-btn:active { transform: scale(.98); }
+    .search-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+    /* Results */
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+    .results-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a1a1a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .results-count {
+      font-size: 13px;
+      color: #888;
+    }
+
+    /* Order card */
+    .order-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.06);
+      border-left: 4px solid #B8860B;
+    }
+    .order-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .order-id {
+      font-size: 16px;
+      font-weight: 700;
+      color: #B8860B;
+    }
+    .order-date {
+      font-size: 12px;
+      color: #888;
+      margin-top: 3px;
+    }
+    .status-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    .status-new       { background: #fff3cd; color: #856404; }
+    .status-preparing { background: #d1ecf1; color: #0c5460; }
+    .status-shipped   { background: #d4edda; color: #155724; }
+    .status-delivered { background: #cce5ff; color: #004085; }
+    .status-cancelled { background: #f8d7da; color: #721c24; }
+
+    .order-divider {
+      height: 1px;
+      background: #f0f0f0;
+      margin: 12px 0;
+    }
+    .order-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: #444;
+    }
+    .order-row-label { color: #888; }
+    .order-row-value { font-weight: 500; text-align: right; max-width: 60%; }
+
+    .order-price {
+      font-size: 20px;
+      font-weight: 700;
+      color: #B8860B;
+      margin-top: 4px;
+    }
+
+    /* Logistics section */
+    .logistics-section {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .logistics-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #166534;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .logistics-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+    .logistics-row:last-child { margin-bottom: 0; }
+    .logistics-label { color: #4b7a5c; }
+    .logistics-value { font-weight: 600; color: #166534; text-align: right; }
+    .tracking-link {
+      color: #059669;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+    }
+    .shipping-status {
+      font-size: 12px;
+      color: #666;
+    }
+    .detail-btn {
+      font-size: 13px;
+      font-weight: 600;
+      color: #B8860B;
+      background: #fff8e1;
+      border: 1.5px solid #B8860B;
+      border-radius: 8px;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .detail-btn:hover { background: #B8860B; color: #fff; }
+
+    /* States */
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: #888;
+    }
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; color: #555; }
+    .empty-state p { font-size: 13px; line-height: 1.6; }
+
+    .loading {
+      text-align: center;
+      padding: 32px;
+      color: #B8860B;
+      font-size: 14px;
+    }
+    .spinner {
+      width: 32px; height: 32px;
+      border: 3px solid #f3e6b8;
+      border-top-color: #B8860B;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-msg {
+      background: #fff5f5;
+      border: 1.5px solid #fc8181;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 14px;
+      color: #c53030;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    #results-section { display: none; }
+  </style>
+</head>
+<body>
+  <div class="page-wrapper">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="header-icon">🔍</div>
+      <h1>訂單進度查詢</h1>
+      <p>輸入訂單編號與手機末三碼，即時查詢出貨狀況</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('phone')"># 訂單號查詢</button>
+      <button class="tab-btn" onclick="switchTab('orderid')">📱 手機號碼查詢</button>
+    </div>
+
+    <!-- Phone search -->
+    <div class="search-card visible" id="tab-phone">
+      <p>輸入下單時的完整手機號碼，查看所有訂單記錄</p>
+      <div class="input-label">📱 手機號碼 <span class="required">*</span></div>
+      <input class="search-input" id="input-phone" type="tel"
+             placeholder="例：0935037326" maxlength="10"
+             onkeydown="if(event.key==='Enter') searchByPhone()">
+      <button class="search-btn" id="btn-phone" onclick="searchByPhone()">
+        🔍 查詢所有訂單
+      </button>
+    </div>
+
+    <!-- Order ID search -->
+    <div class="search-card" id="tab-orderid">
+      <p>輸入訂單編號（例：JT-601095），查看單筆訂單詳細進度</p>
+      <div class="input-label"># 訂單編號 <span class="required">*</span></div>
+      <input class="search-input" id="input-orderid" type="text"
+             placeholder="例：JT-601095" style="text-transform:uppercase"
+             onkeydown="if(event.key==='Enter') searchByOrderId()">
+      <button class="search-btn" id="btn-orderid" onclick="searchByOrderId()">
+        🔍 查詢訂單
+      </button>
+    </div>
+
+    <!-- Results -->
+    <div id="results-section">
+      <div id="results-content"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // ===== 設定 API 端點 =====
+    // 將此改為您的 n8n webhook URL
+    const API_URL = 'https://n8n-production-ed86.up.railway.app/webhook/order-query';
+
+    let currentTab = 'phone';
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        b.classList.toggle('active', (tab === 'phone' && i === 0) || (tab === 'orderid' && i === 1));
+      });
+      document.getElementById('tab-phone').classList.toggle('visible', tab === 'phone');
+      document.getElementById('tab-orderid').classList.toggle('visible', tab === 'orderid');
+      hideResults();
+    }
+
+    function hideResults() {
+      document.getElementById('results-section').style.display = 'none';
+    }
+
+    function showResults(html) {
+      const sec = document.getElementById('results-section');
+      sec.style.display = 'block';
+      document.getElementById('results-content').innerHTML = html;
+    }
+
+    function setLoading(isLoading, tab) {
+      const btn = document.getElementById('btn-' + tab);
+      const input = document.getElementById('input-' + tab);
+      btn.disabled = isLoading;
+      input.disabled = isLoading;
+      btn.innerHTML = isLoading
+        ? '<span style="display:flex;align-items:center;gap:8px"><span class="spinner" style="width:20px;height:20px;border-width:2px;margin:0"></span>查詢中...</span>'
+        : (tab === 'phone' ? '🔍 查詢所有訂單' : '🔍 查詢訂單');
+    }
+
+    async function searchByPhone() {
+      const phone = document.getElementById('input-phone').value.trim().replace(/[-\s]/g, '');
+      if (!phone) { alert('請輸入手機號碼'); return; }
+      if (!/^09\d{8}$/.test(phone)) { alert('請輸入正確的手機號碼（09開頭，共10碼）'); return; }
+
+      setLoading(true, 'phone');
+      try {
+        const data = await queryAPI({ type: 'phone', query: phone });
+        renderResults(data, '手機 ' + phone);
+      } catch (e) {
+        showResults(`<div class="error-msg">❌ 查詢失敗，請稍後再試<br><small>${e.message}</small></div>`);
+      }
+      setLoading(false, 'phone');
+    }
+
+    async function searchByOrderId() {
+      const oid = document.getElementById('input-orderid').value.trim().toUpperCase();
+      if (!oid) { alert('請輸入訂單編號'); return; }
+
+      setLoading(true, 'orderid');
+      try {
+        const data = await queryAPI({ type: 'orderid', query: oid });
+        renderResults(data, '訂單 ' + oid);
+      } catch (e) {
+        showResults(`<div class="error-msg">❌ 查詢失敗，請稍後再試<br><small>${e.message}</small></div>`);
+      }
+      setLoading(false, 'orderid');
+    }
+
+    async function queryAPI(params) {
+      const url = API_URL + '?' + new URLSearchParams(params);
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    }
+
+    function getStatusClass(status) {
+      const map = {
+        '訂單成立': 'status-new',
+        '備貨中':   'status-preparing',
+        '已出貨':   'status-shipped',
+        '已送達':   'status-delivered',
+        '已取消':   'status-cancelled',
+      };
+      return map[status] || 'status-new';
+    }
+
+    function renderResults(orders, queryLabel) {
+      if (!orders || orders.length === 0) {
+        showResults(`
+          <div class="empty-state">
+            <div class="icon">📭</div>
+            <h3>查無訂單記錄</h3>
+            <p>找不到 ${queryLabel} 的訂單<br>請確認資料是否正確</p>
+          </div>`);
+        return;
+      }
+
+      let html = `
+        <div class="results-header">
+          <div class="results-title">≡ 您的訂單紀錄</div>
+          <div class="results-count">共 ${orders.length} 筆訂單</div>
+        </div>`;
+
+      orders.forEach(order => {
+        const status = order['訂單狀態'] || '訂單成立';
+        const isShipped = status === '已出貨' || status === '已送達';
+        const statusClass = getStatusClass(status);
+
+        // Logistics section (only when shipped)
+        let logisticsHtml = '';
+        if (isShipped && (order['物流公司'] || order['物流單號'])) {
+          const trackingNum = order['物流單號'] || '—';
+          const trackingUrl = getTrackingUrl(order['物流公司'], order['物流單號']);
+          logisticsHtml = `
+            <div class="logistics-section">
+              <div class="logistics-title">🚚 物流追蹤資訊</div>
+              <div class="logistics-row">
+                <span class="logistics-label">物流公司</span>
+                <span class="logistics-value">${order['物流公司'] || '—'}</span>
+              </div>
+              <div class="logistics-row">
+                <span class="logistics-label">物流單號</span>
+                <span class="logistics-value">
+                  ${trackingUrl
+                    ? `<a class="tracking-link" href="${trackingUrl}" target="_blank">${trackingNum}</a>`
+                    : trackingNum}
+                </span>
+              </div>
+              <div class="logistics-row">
+                <span class="logistics-label">出貨日期</span>
+                <span class="logistics-value">${order['出貨日期'] || '—'}</span>
+              </div>
+            </div>`;
+        }
+
+        html += `
+          <div class="order-card">
+            <div class="order-card-top">
+              <div>
+                <div class="order-id">${order['訂單編號'] || '—'}</div>
+                <div class="order-date">${formatDate(order['下單時間'])} · ${order['商品名稱'] || '—'}</div>
+              </div>
+              <span class="status-badge ${statusClass}">${status}</span>
+            </div>
+
+            <div class="order-divider"></div>
+
+            <div class="order-row">
+              <span class="order-row-label">收件人</span>
+              <span class="order-row-value">${order['客戶姓名'] || '—'}</span>
+            </div>
+            <div class="order-row">
+              <span class="order-row-label">付款方式</span>
+              <span class="order-row-value">${order['付款方式'] || '貨到付款'}</span>
+            </div>
+            <div class="order-row">
+              <span class="order-row-label">收件地址</span>
+              <span class="order-row-value">${order['收件地址'] || '—'}</span>
+            </div>
+
+            ${logisticsHtml}
+
+            <div class="order-divider"></div>
+            <div class="card-footer">
+              <div>
+                <div class="shipping-status">出貨進度　${status}</div>
+                <div class="order-price">NT$ ${Number(order['小計'] || order['總金額'] || 0).toLocaleString()}</div>
+              </div>
+            </div>
+          </div>`;
+      });
+
+      showResults(html);
+    }
+
+    function formatDate(ts) {
+      if (!ts) return '—';
+      const s = String(ts);
+      // ISO format
+      if (s.includes('T')) return s.slice(0, 10);
+      return s.slice(0, 10);
+    }
+
+    function getTrackingUrl(company, num) {
+      if (!company || !num) return null;
+      const c = company.toLowerCase();
+      if (c.includes('黑貓') || c.includes('cat')) {
+        return `https://www.t-cat.com.tw/inquire/trace.aspx?no=${num}`;
+      }
+      if (c.includes('郵局') || c.includes('post')) {
+        return `https://postserv.post.gov.tw/psttracking/web/tracklist?id=${num}`;
+      }
+      if (c.includes('宅配通') || c.includes('e-can')) {
+        return `https://www.e-can.com.tw/search-trace?no=${num}`;
+      }
+      if (c.includes('新竹') || c.includes('hct')) {
+        return `https://www.hct.com.tw/order/order_inquiry_Step2.aspx?BillId=${num}`;
+      }
+      return null;
+    }
+  </script>
+</body>
+</html>
